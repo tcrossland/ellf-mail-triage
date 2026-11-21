@@ -14,22 +14,36 @@ In order. Each item says when it is done.
     - `correspondents`: from an address you have written to (not in the
       default `keep`, but a rule can add it).
 
-    They come from a mailcellar backup's `meta.sqlite`, beside
-    `msg-db.sqlite`, worked out as `offload plan` does: Gmail's thread
-    ids, `message_id`, `in_reply_to`, labels and recipients. The importer
-    checks the `schema_version` in its `meta` table, and leaves the keys
-    out, with a message, when the file is missing or the version unknown,
-    as for an mbox or a folder of `.eml` files. Messages gone from Gmail
-    have no thread id and count as in no thread, as in mailcellar. One
-    backup is one account, so replies sent from another account don't
-    count, and the protected share comes out a little low; the write-up
-    says so.
-    Once mailcellar can export the protections itself (its backlog B74),
-    the importer reads that export instead of copying offload's SQL, and
-    replies from every account count.
+    They come from mailcellar's own export, `mailcellar report protections
+    --csv DIR` (mailcellar/mailcellar#208, not yet released), worked out
+    as `offload plan` does. Run it with no account named, so your
+    addresses and the replies sent from every account count; naming one
+    account narrows both. The importer takes the export's
+    `protections-messages.csv` with a new option, `--protections FILE`,
+    and leaves the keys out, with a message, when it isn't given, as for
+    an mbox or a folder of `.eml` files today.
 
-    Only the flags are written: no thread id, Message-ID or address. Tests
-    on synthetic backups.
+    The join key is mailcellar's `message_id_hash`: the first 16 hex
+    digits of SHA-256 of the Message-ID as mailcellar normalises it (the
+    first `<...>` token's contents, or the whole header without one,
+    whitespace removed, lower case). It differs from the record `id`,
+    which keeps the header's case, so the importer computes it beside the
+    `id` and joins on it; the `id`s, and so the splits and the labels
+    keyed by them, don't change. One Message-ID can be on several rows
+    (the same mail in two accounts, or a duplicate): a flag holds only if
+    it holds on every row, since a rule acts on any copy it doesn't
+    protect. A record with no Message-ID, or none in the export, gets no
+    keys; `score.py` counts it as unprotected, the cautious side, and the
+    write-up says how many there were.
+
+    The export's `left_out` (why `offload plan` would never select the
+    message now: `offloaded`, `trash`, `gone`, `unindexed`, or empty) is
+    written too, as `left_out`, so a score can also be taken on the
+    archive as it stands. The protections describe mail that keeps
+    arriving; `left_out` describes only the archive today.
+
+    Only the flags and `left_out` are written: no thread id, Message-ID,
+    join key or address. Tests on a synthetic export.
     Done when: the tests pass, and the real archive's splits, redrawn
     locally with the same ids, carry the flags. Nothing is republished:
     `score.py` reads meta from the local split.
