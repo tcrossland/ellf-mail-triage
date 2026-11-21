@@ -2,12 +2,54 @@
 
 In order. Each item says when it is done.
 
-10. **Sample mail and a run on it.** Write synthetic sample mail with
+10. **Protection flags in the importer.** mailcellar's offload rules skip
+    mail it protects by default, so a wrong kind on that mail does no
+    harm. Give each record three true-or-false meta keys:
+    - `engaged`: in a thread you sent to, or replied to, worked out as
+      mailcellar's `prepare_engagement` does from its `meta.sqlite`
+      (Gmail's thread ids, `message_id` and `in_reply_to`), which sits
+      beside `msg-db.sqlite` in a mailcellar backup. The importer checks
+      the `schema_version` in its `meta` table and leaves `engaged` out,
+      with a message, when the file is missing or the version unknown, as
+      for an mbox or a folder of `.eml` files. Messages gone from Gmail
+      have no thread id and count as in no thread, as in mailcellar.
+    - `starred` and `user_labelled`, from the labels the importer
+      already reads.
+
+    Only the flags are written: no thread id, Message-ID or address. Tests
+    on synthetic backups.
+    Done when: the tests pass, and the real archive's splits, redrawn
+    locally with the same ids, carry the flags. Nothing is republished:
+    `score.py` reads meta from the local split.
+11. **Acceptance criteria in mailcellar's terms.** Rename "the bar" to
+    "acceptance criteria" in the docs and in `score.py`'s output. Restate
+    the costly mistake by what a mailcellar rule does with each kind:
+    `BULK` is offloaded and later forgotten (`forget_after`), `AUTOMATED`
+    is offloaded only, and the kinds to keep get no rule. So:
+    - forgotten: a kind to keep given `BULK`, at most 2%;
+    - offloaded only: a kind to keep given `AUTOMATED`, at most 10%,
+      just above the person's own 8.6% on their second sample;
+    - agreement and the language gap as before.
+
+    `score.py` reports both mistakes on all mail and on what mailcellar's
+    default protections leave (not sent, engaged, starred or
+    user-labelled), and judges the criteria on the second. The write-up
+    says the limits were set after the scores were seen.
+    Done when: [design.md](design.md) states the criteria, `score.py`
+    judges them with tests, and the pilot and the second sample are
+    scored again in [results.md](results.md).
+12. **The new criteria on fresh labels.** The limits in 11 were fitted
+    to labels already scored, so the person labels a fresh sample from
+    the rest of the archive, outside the pilot, eval set and training
+    pool, drawn by the model's kind and weighted back as in 9.
+    Done when: the model is judged against 11's criteria on it in
+    [results.md](results.md).
+13. **Sample mail and a run on it.** Write synthetic sample mail with
     fictional senders into `assets/input/`, add `plans/`, and run the
     template on the sample from import to scores, as a new user would.
     Done when: the run works from the README's steps alone, and anything
     it turned up is fixed.
-11. **README and write-up.** Export with `/ellf-template` and fill the
+14. **README and write-up.** Export with `/ellf-template` and fill the
     fields ellf-templates' AGENTS.md lists for `templates.json`. The
     README says how to use your own categories (the two assets and the
     `review` tasks' label lists), that only the default scheme is tested,
@@ -20,21 +62,24 @@ In order. Each item says when it is done.
     spaCy, and one for Ollama if the list has it.
     Done when: the README and write-up are complete with the results so
     far.
-12. **Publish.** Make this repo public.
+15. **Publish.** Make this repo public.
     Done when: it is public with the template and the write-up, and
     nothing in it, history included, comes from real mail.
-13. **Offer it to Explosion.** By their documented route for contributed
+16. **Offer it to Explosion.** By their documented route for contributed
     templates.
     Done when: sent.
-14. **Checks before mailcellar.** How the model's files leave the
+17. **Checks before mailcellar.** How the model's files leave the
     cluster, whether spaCy runs on Python 3.14 (mailcellar requires it),
     and Ellf's terms in full, which forbid using it "to develop competing
     products".
     Done when: each is answered in [facts.md](facts.md) with its source.
-15. **Use it in mailcellar.** Planned in mailcellar once the model passes
-    the bar, or the person judges it good enough as advice: an optional
-    extra, a command that stores each message's kind and score, and a
-    `kind` scope key for offload rules.
+18. **Use it in mailcellar.** Planned in mailcellar once the model meets
+    the acceptance criteria, or the person judges it good enough as
+    advice: an optional extra, a command that stores each message's kind
+    and score, and a `kind` scope key for offload rules. The plan maps
+    the default kinds to rules: `BULK` offloaded with a `forget_after`,
+    `AUTOMATED` offloaded with none, and the kinds to keep left alone,
+    with mailcellar's protections as they are.
     Done when: that plan exists in mailcellar.
 
 ## Done
