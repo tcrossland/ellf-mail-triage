@@ -4,7 +4,7 @@ Usage:
     python scripts/score.py REFERENCE PREDICTED [PREDICTED ...]
         --archive ARCHIVE [--meta SPLIT] [--keep KINDS] [--drop KINDS]
         [--max-costly F] [--min-agreement F] [--max-language-gap F]
-        [--min-language-n N]
+        [--min-language-n N] [--strata EXPORT]
 
 REFERENCE and each PREDICTED are dataset exports (`ellf datasets export`):
 one example per line, with meta.id and the accepted label in
@@ -24,6 +24,14 @@ in each language with at least --min-language-n messages; period-weighted
 agreement of at least --min-agreement; and no such language more than
 --max-language-gap behind another. Each rate comes with its 95% Wilson
 interval.
+
+When the reference is a sample drawn by stratum (llm_to_dataset
+--sample-size draws by the LLM's label), --strata gives each message's
+stratum for the whole population it was drawn from, as an export of those
+labels. Each reference message then counts as its stratum's size in the
+population over its size in the sample, so the rates are the population's,
+not the sample's. The counts shown stay the raw ones; each rate and
+interval is weighted, the interval from the effective sample size.
 
 Prints counts and rates only, never a message. Standard library only: this
 runs on the host, outside Ellf.
@@ -46,18 +54,40 @@ DROP = ("AUTOMATED", "BULK")
 
 @dataclass(frozen=True)
 class Rate:
+    """A share of messages. With weights, `hits` and `n` stay the raw counts;
+    the value is the weighted share, and the interval uses the effective
+    sample size."""
+
     hits: int
     n: int
+    weighted_hits: float | None = None
+    weighted_n: float | None = None
+    squared_weights: float | None = None
+
+    @property
+    def weighted(self) -> bool:
+        return self.weighted_n is not None
 
     @property
     def value(self) -> float:
-        return self.hits / self.n if self.n else math.nan
+        if not self.n:
+            return math.nan
+        if self.weighted_n is not None and self.weighted_hits is not None:
+            return self.weighted_hits / self.weighted_n
+        return self.hits / self.n
+
+    @property
+    def effective_n(self) -> float:
+        """Kish's effective sample size: n itself without weights."""
+        if self.weighted_n is None or not self.squared_weights:
+            return float(self.n)
+        return self.weighted_n**2 / self.squared_weights
 
     def interval(self, z: float = 1.96) -> tuple[float, float]:
         """The Wilson score interval."""
         if not self.n:
             return (math.nan, math.nan)
-        p, n = self.value, self.n
+        p, n = self.value, self.effective_n
         centre = (p + z * z / (2 * n)) / (1 + z * z / n)
         half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
         return (max(0.0, centre - half), min(1.0, centre + half))
@@ -66,7 +96,23 @@ class Rate:
         if not self.n:
             return "n/a"
         low, high = self.interval()
-        return f"{self.hits}/{self.n} {self.value:.1%} ({low:.0%} to {high:.0%})"
+        share = f"weighted {self.value:.1%}" if self.weighted else f"{self.value:.1%}"
+        return f"{self.hits}/{self.n} {share} ({low:.0%} to {high:.0%})"
+
+
+def rate(flags: Iterable[tuple[str, bool]], weights: Mapping[str, float] | None) -> Rate:
+    """The share of (id, flag) pairs whose flag is set, weighted by id if weights are given."""
+    pairs = list(flags)
+    hits = sum(flag for _, flag in pairs)
+    if weights is None:
+        return Rate(hits, len(pairs))
+    return Rate(
+        hits,
+        len(pairs),
+        sum(weights[i] for i, flag in pairs if flag),
+        sum(weights[i] for i, _ in pairs),
+        sum(weights[i] ** 2 for i, _ in pairs),
+    )
 
 
 @dataclass(frozen=True)
@@ -125,6 +171,18 @@ def metas(*sources: Iterable[Mapping]) -> dict[str, dict]:
     return out
 
 
+def stratum_weights(ids: Iterable[str], strata: Mapping[str, str]) -> dict[str, float]:
+    """Each id's weight for a sample drawn by stratum: its stratum's size in the
+    population (`strata`, id to stratum) over its size among `ids`."""
+    ids = list(ids)
+    missing = [i for i in ids if i not in strata]
+    if missing:
+        raise ValueError(f"{len(missing)} reference messages have no stratum")
+    population = Counter(strata.values())
+    sample = Counter(strata[i] for i in ids)
+    return {i: population[strata[i]] / sample[strata[i]] for i in ids}
+
+
 def period_shares(archive: Iterable[Mapping]) -> dict[int | None, float]:
     """Each period's share of the received mail."""
     counts = Counter(
@@ -134,12 +192,19 @@ def period_shares(archive: Iterable[Mapping]) -> dict[int | None, float]:
     return {p: c / total for p, c in counts.items()}
 
 
-def group(name: str, ids: list[str], ref: Mapping, pred: Mapping, keep: set, drop: set) -> Group:
-    to_keep = [i for i in ids if ref[i] in keep]
+def group(
+    name: str,
+    ids: list[str],
+    ref: Mapping,
+    pred: Mapping,
+    keep: set,
+    drop: set,
+    weights: Mapping[str, float] | None = None,
+) -> Group:
     return Group(
         name,
-        Rate(sum(ref[i] == pred[i] for i in ids), len(ids)),
-        Rate(sum(pred[i] in drop for i in to_keep), len(to_keep)),
+        rate(((i, ref[i] == pred[i]) for i in ids), weights),
+        rate(((i, pred[i] in drop) for i in ids if ref[i] in keep), weights),
     )
 
 
@@ -160,7 +225,10 @@ def score(
     shares: Mapping,
     keep: Iterable[str] = KEEP,
     drop: Iterable[str] = DROP,
+    weights: Mapping[str, float] | None = None,
 ) -> Report:
+    """With `weights` (id to weight, for every scored id), every rate is
+    weighted; without, each message counts once."""
     keep, drop = set(keep), set(drop)
     ids = sorted(set(ref) & set(pred))
     labels = sorted(set(ref.values()) | set(pred.values()))
@@ -171,30 +239,26 @@ def score(
         by_period[period(m.get("year"))].append(i)
         by_lang[m.get("lang") or "unknown"].append(i)
     periods = tuple(
-        group(p, by_period[p], ref, pred, keep, drop)
+        group(p, by_period[p], ref, pred, keep, drop, weights)
         for p in sorted(by_period, key=lambda p: (p is None, p or 0))
     )
     return Report(
         scored=len(ids),
         missing=len(set(ref) - set(pred)),
-        overall=group("all", ids, ref, pred, keep, drop),
+        overall=group("all", ids, ref, pred, keep, drop, weights),
         weighted_agreement=weighted(periods, shares, "agreement"),
         weighted_costly=weighted(periods, shares, "costly"),
         by_label=tuple(
             (
                 label,
-                Rate(
-                    sum(ref[i] == pred[i] == label for i in ids), sum(ref[i] == label for i in ids)
-                ),
-                Rate(
-                    sum(ref[i] == pred[i] == label for i in ids), sum(pred[i] == label for i in ids)
-                ),
+                rate(((i, pred[i] == label) for i in ids if ref[i] == label), weights),
+                rate(((i, ref[i] == label) for i in ids if pred[i] == label), weights),
             )
             for label in labels
         ),
         by_period=periods,
         by_language=tuple(
-            group(lang, by_lang[lang], ref, pred, keep, drop)
+            group(lang, by_lang[lang], ref, pred, keep, drop, weights)
             for lang in sorted(by_lang, key=lambda k: (-len(by_lang[k]), k))
         ),
         confusion=tuple(
@@ -285,6 +349,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--min-agreement", type=float, default=Bar.min_agreement)
     parser.add_argument("--max-language-gap", type=float, default=Bar.max_language_gap)
     parser.add_argument("--min-language-n", type=int, default=Bar.min_language_n)
+    parser.add_argument(
+        "--strata",
+        type=Path,
+        help="export of the labels the reference sample was drawn by, on its whole population",
+    )
     args = parser.parse_args(argv)
 
     bar = Bar(args.max_costly, args.min_agreement, args.max_language_gap, args.min_language_n)
@@ -292,9 +361,16 @@ def main(argv: list[str] | None = None) -> int:
     meta = metas(ref_rows, read_jsonl(args.meta) if args.meta else [])
     shares = period_shares(read_jsonl(args.archive))
     ref = answers(ref_rows)
+    weights = stratum_weights(ref, answers(read_jsonl(args.strata))) if args.strata else None
     for path in args.predicted:
         report = score(
-            ref, answers(read_jsonl(path)), meta, shares, args.keep.split(","), args.drop.split(",")
+            ref,
+            answers(read_jsonl(path)),
+            meta,
+            shares,
+            args.keep.split(","),
+            args.drop.split(","),
+            weights,
         )
         print(render(path.stem, report, bar))
     return 0

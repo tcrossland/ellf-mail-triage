@@ -115,3 +115,36 @@ def test_main_prints_counts_only(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "## llm" in out and "1/2 50.0%" in out and "BULK given WORK: 1" in out
     assert "Secret" not in out
+
+
+def test_stratum_weights_scale_each_stratum_to_its_population():
+    strata = {"a": "WORK", "b": "WORK", "c": "WORK", "d": "WORK", "e": "BULK", "f": "BULK"}
+    weights = score.stratum_weights(["a", "e", "f"], strata)
+    assert weights == {"a": 4.0, "e": 1.0, "f": 1.0}
+    with pytest.raises(ValueError, match="1 reference messages have no stratum"):
+        score.stratum_weights(["a", "z"], strata)
+
+
+def test_weighted_rates_keep_raw_counts_and_use_the_effective_n():
+    # a is right and stands for 3 messages; b and c are wrong and stand for 1 each
+    weights = {"a": 3.0, "b": 1.0, "c": 1.0}
+    report = score.score(
+        {"a": "WORK", "b": "WORK", "c": "BULK"},
+        {"a": "WORK", "b": "PERSONAL", "c": "WORK"},
+        {},
+        {None: 1.0},
+        weights=weights,
+    )
+    agreement = report.overall.agreement
+    assert (agreement.hits, agreement.n) == (1, 3)
+    assert agreement.value == pytest.approx(3 / 5)
+    assert agreement.effective_n == pytest.approx(25 / 11)
+    assert report.weighted_agreement == pytest.approx(3 / 5)
+    assert str(agreement).startswith("1/3 weighted 60.0%")
+    recall = {label: r for label, r, _ in report.by_label}["WORK"]
+    assert recall.value == pytest.approx(3 / 4)
+
+
+def test_unweighted_rates_are_unchanged():
+    assert score.rate([("a", True), ("b", False)], None) == score.Rate(1, 2)
+    assert score.Rate(1, 2).effective_n == 2.0

@@ -14,4 +14,5 @@
   `--label-details`) and `model_to_dataset` (a trained model's answers as
   an annotator's, with `meta.score`).
 - `scripts/score.py`: agreement and costly mistakes against a reference,
-  with intervals and the bar.
+  with intervals and the bar; `--strata` weights a sample drawn by
+  stratum back to its population.
