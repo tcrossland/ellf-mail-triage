@@ -1,31 +1,54 @@
 # Backlog
 
-In order. Each item says when it is done.
+In order. Each item says when it is done. Items 10 and 11 don't depend
+on 9 and can be done before it; 12 waits for 9's numbers.
 
 9. **Header lines and more of the person's labels.** Build the same
    splits without the header lines (the importer's `--no-header-lines`),
-   train `xx` on them and compare. Label 50 to 100 more messages by hand,
-   drawn by the LLM's label (`llm_to_dataset --min-per-label`) so
-   `AUTOMATED` and `BULK` have enough, and score again against the bar.
+   train `xx` on them and compare. Then give `scripts/score.py` a weight
+   per stratum, so a sample drawn by the LLM's label is scored as the
+   archive's mix rather than the sample's: drawn that way, it oversamples
+   `AUTOMATED` and `BULK`, where the costly mistakes are. Label 50 to 100
+   more messages by hand, drawn by the LLM's label
+   (`llm_to_dataset --min-per-label`), and score again against the bar.
+   The model learns from the LLM and the LLM fails the bar, so expect the
+   second branch below.
    Done when: both results are in [results.md](results.md), and the bar
    is passed or the reason it can't be is written down.
    Header lines done 2026-11-21: the body alone agrees with the person on
    75 of 100 against 79, not a clear difference, so the header lines
-   stay. The person's labels are still to do.
-10. **Export and publish.** Export with `/ellf-template`, swap in synthetic
-    sample mail, and fill the fields ellf-templates' AGENTS.md lists for
-    `templates.json`. The README says how to use your own categories (the
-    two assets and the `review` tasks' label lists), that only the default
-    scheme is tested, and that a kind is advice: rules that act on it have
-    to check legal holds and duties to keep records themselves. Tags: Text
+   stay. The weighting and the person's labels are still to do.
+10. **Sample mail and a run on it.** Write synthetic sample mail with
+    fictional senders into `assets/input/`, add `plans/`, and run the
+    template on the sample from import to scores, as a new user would.
+    Done when: the run works from the README's steps alone, and anything
+    it turned up is fixed.
+11. **README and write-up.** Export with `/ellf-template` and fill the
+    fields ellf-templates' AGENTS.md lists for `templates.json`. The
+    README says how to use your own categories (the two assets and the
+    `review` tasks' label lists), that only the default scheme is tested,
+    and that a kind is advice: rules that act on it have to check legal
+    holds and duties to keep records themselves. What is still
+    **unverified** in [facts.md](facts.md) and matters to a user (whether
+    the cluster honours `hide_meta`, Takeout's label format, how a model
+    leaves the cluster) is settled or stated as untested. Tags: Text
     Classification, LLM Distillation, Evaluation, Data Import & Export,
     spaCy, and one for Ollama if the list has it.
-    Done when: this repo is public with the template and the write-up, and
-    nothing in it comes from real mail.
-11. **Offer it to Explosion.** By their documented route for contributed
+    Done when: the README and write-up are complete with the results so
+    far.
+12. **Publish.** Bring the write-up up to date with 9's numbers, then
+    make this repo public.
+    Done when: it is public with the template and the write-up, and
+    nothing in it, history included, comes from real mail.
+13. **Offer it to Explosion.** By their documented route for contributed
     templates.
     Done when: sent.
-12. **Use it in mailcellar.** Planned in mailcellar once the model passes
+14. **Checks before mailcellar.** How the model's files leave the
+    cluster, whether spaCy runs on Python 3.14 (mailcellar requires it),
+    and Ellf's terms in full, which forbid using it "to develop competing
+    products".
+    Done when: each is answered in [facts.md](facts.md) with its source.
+15. **Use it in mailcellar.** Planned in mailcellar once the model passes
     the bar, or the person judges it good enough as advice: an optional
     extra, a command that stores each message's kind and score, and a
     `kind` scope key for offload rules.
