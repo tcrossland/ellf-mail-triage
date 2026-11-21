@@ -247,6 +247,48 @@ can't be compared with it.
 
 The 27 of 100 pilot messages with no category get no answer at all.
 
+## A second sample from the person
+
+87 more messages labelled by the person, drawn from the eval set by the
+LLM's label so the rarer kinds have enough: 27 the LLM called `WORK` and
+15 of each other kind. They were labelled blind, and the 24 disagreements
+with the LLM reviewed, as in the pilot. Every rate below is weighted back
+to the eval set's mix (`score.py --strata`): a message counts as its
+kind's share of the eval set over its share of the sample. The counts are
+the raw ones; the intervals use the effective sample size.
+
+| | Agreement | Weighted by period | Costly mistakes |
+|---|---|---|---|
+| The person's first labels | 79/87, 91.4% (83% to 96%) | 92.1% | 6/62, 8.6% (4% to 19%) |
+| The LLM (14B) | 69/87, 78.3% (68% to 86%) | 81.2% | 5/62, 5.1% (2% to 14%) |
+| spaCy, `xx` | 64/87, 77.7% (67% to 86%) | 82.1% | 5/62, 5.6% (2% to 15%) |
+| spaCy, `en` | 64/87, 78.3% (68% to 86%) | 81.9% | 9/62, 10.5% (5% to 21%) |
+
+- **The pilot's picture holds.** The LLM and `xx` are level, at about
+  78% agreement and 5% costly mistakes, close to their 79 of 100 and 5
+  and 4 of 86 on the pilot. `en` makes twice the costly mistakes, which
+  bears out choosing `xx`.
+- **The person isn't steady between `ADMIN` and `AUTOMATED`.** In the
+  review they changed 8 of their 87 labels, 6 of them to the LLM's, and 6
+  of the 8 from `AUTOMATED` to `ADMIN`. Against their own settled labels,
+  their first ones make 8.6% costly mistakes, all of them `ADMIN` given
+  `AUTOMATED`. On the pilot they changed 6 of 100. They said the two
+  kinds were sometimes hard to tell apart, and flagged none.
+- The model's answers on these messages are flattered a little: the eval
+  set chose its checkpoint, against the LLM's labels.
+
+**The bar can't be passed with this scheme.** Its limit of 2% costly
+mistakes is below what the person keeps to on a first pass: a message
+they would keep as a record they first call routine about one time in
+twelve. A model taught by the LLM won't do better than the person who
+sets its reference, and the LLM and the model are both at about 5%.
+Passing it needs the line between `ADMIN` and `AUTOMATED` drawn where a
+person can hold it, or `AUTOMATED` treated as mail to keep a while
+rather than mail that can go.
+
+The person labelled the 87 in 11.4 minutes and reviewed the 24
+disagreements in 4.0 minutes.
+
 ## Costs
 
 | | The LLM (14B) | The small model |
@@ -255,5 +297,6 @@ The 27 of 100 pilot messages with no category get no answer at all.
 | Training | none | about 2 min |
 | Labels it needs | none | the LLM's on the pool: about 70 min |
 
-The person's time is the pilot: in its third round, 8.5 minutes to label
-100 and 5.2 minutes to review 25 disagreements.
+The person's time is the pilot, in its third round 8.5 minutes to label
+100 and 5.2 minutes to review 25 disagreements, and the second sample,
+11.4 minutes to label 87 and 4.0 minutes to review 24.

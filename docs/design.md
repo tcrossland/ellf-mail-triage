@@ -102,15 +102,22 @@ supported but not tested.
   model learn what it was taught? Against the person on the pilot's 100:
   is what it learnt right? The pilot is small, so each figure there comes
   with its 95% interval, and the language tests don't apply.
-- **The LLM labels; the person labels only the pilot.** Solo allows one
-  annotator. The LLM labels the eval set and the training pool alone, and
+  With the default scheme the costly-mistake limit is out of reach: on a
+  second sample the person's own first labels made 8.6% costly mistakes
+  against their settled ones, all `ADMIN` first called `AUTOMATED` (see
+  [results.md](results.md)).
+- **The LLM labels; the person labels the pilot and a sample.** Solo
+  allows one annotator. The LLM labels the eval set and the training pool alone, and
   its labels are used as they are; checking them would have cost the
   person about two hours more. So the headline measures distillation: how
   close the small model gets to the LLM it learns from. The LLM's own
   errors pass into the training labels, and only the pilot shows them, so
-  the LLM is scored there too. The person's consistency is their first
-  pilot labels against the ones they settled on after review, which
-  overstates how often they would agree with themselves a week later.
+  the LLM is scored there too, and on a second sample of 87 from the eval
+  set, drawn by the LLM's label so the rarer kinds have enough and
+  weighted back to the eval set's mix when scored. The person's
+  consistency is their first labels against the ones they settled on
+  after review, which overstates how often they would agree with
+  themselves a week later.
 - **One local LLM, served by Ollama** (by default Qwen3 14B with thinking
   off, Apache-2.0), so no mail leaves the machine and there is no fee per
   message. It is called by `llm_to_dataset`, the action llm-classifier-eval

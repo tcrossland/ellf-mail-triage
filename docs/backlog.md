@@ -1,23 +1,7 @@
 # Backlog
 
-In order. Each item says when it is done. Items 10 and 11 don't depend
-on 9 and can be done before it; 12 waits for 9's numbers.
+In order. Each item says when it is done.
 
-9. **Header lines and more of the person's labels.** Build the same
-   splits without the header lines (the importer's `--no-header-lines`),
-   train `xx` on them and compare. Then give `scripts/score.py` a weight
-   per stratum, so a sample drawn by the LLM's label is scored as the
-   archive's mix rather than the sample's: drawn that way, it oversamples
-   `AUTOMATED` and `BULK`, where the costly mistakes are. Label 50 to 100
-   more messages by hand, drawn by the LLM's label
-   (`llm_to_dataset --min-per-label`), and score again against the bar.
-   The model learns from the LLM and the LLM fails the bar, so expect the
-   second branch below.
-   Done when: both results are in [results.md](results.md), and the bar
-   is passed or the reason it can't be is written down.
-   Header lines done 2026-11-21: the body alone agrees with the person on
-   75 of 100 against 79, not a clear difference, so the header lines
-   stay. The weighting and the person's labels are still to do.
 10. **Sample mail and a run on it.** Write synthetic sample mail with
     fictional senders into `assets/input/`, add `plans/`, and run the
     template on the sample from import to scores, as a new user would.
@@ -36,8 +20,7 @@ on 9 and can be done before it; 12 waits for 9's numbers.
     spaCy, and one for Ollama if the list has it.
     Done when: the README and write-up are complete with the results so
     far.
-12. **Publish.** Bring the write-up up to date with 9's numbers, then
-    make this repo public.
+12. **Publish.** Make this repo public.
     Done when: it is public with the template and the write-up, and
     nothing in it, history included, comes from real mail.
 13. **Offer it to Explosion.** By their documented route for contributed
@@ -168,3 +151,22 @@ on 9 and can be done before it; 12 waits for 9's numbers.
    agrees with the person on 79 of 100 with 4 of 86 costly, as the LLM
    does (79, 5), and fails the bar as the LLM does. The learning curve
    still rises. Whether the header lines help is not yet measured.
+9. **Header lines and more of the person's labels.** Build the same
+   splits without the header lines (the importer's `--no-header-lines`),
+   train `xx` on them and compare. Then give `scripts/score.py` a weight
+   per stratum, so a sample drawn by the LLM's label is scored as the
+   archive's mix rather than the sample's: drawn that way, it oversamples
+   `AUTOMATED` and `BULK`, where the costly mistakes are. Label 50 to 100
+   more messages by hand, drawn by the LLM's label
+   (`llm_to_dataset --min-per-label`), and score again against the bar.
+   The model learns from the LLM and the LLM fails the bar, so expect the
+   second branch below.
+   Done when: both results are in [results.md](results.md), and the bar
+   is passed or the reason it can't be is written down.
+   Done 2026-11-21: the body alone agrees with the person on 75 of 100
+   against 79, not a clear difference, so the header lines stay. The
+   person labelled 87 more from the eval set; weighted back to its mix,
+   the LLM and `xx` agree with them on about 78% with about 5% costly
+   mistakes, as on the pilot. The bar can't be passed with this scheme:
+   the person's own first labels make 8.6% costly mistakes against their
+   settled ones, all `ADMIN` first called `AUTOMATED`.

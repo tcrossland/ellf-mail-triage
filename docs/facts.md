@@ -172,6 +172,16 @@ Anything not checked is **unverified**.
   same count once.
   Source: tried 2026-11-21 with `mail_recipes` 0.4.0: 299 of 300 and 986
   of 998 saved, matching the empty and repeated bodies counted locally.
+- On the CLI, `llm_to_dataset`'s blind asset takes two options,
+  `--blind --blind.name NAME`; `--blind NAME` is refused. With
+  `--sample-size` it logs each stratum's size, the number drawn and the
+  weight.
+  Source: `ellf actions create llm_to_dataset --help`; tried 2026-11-21.
+- A `textcat` task with `--labels-exclusive` runs with
+  `"choice_auto_accept": true`, so picking a kind accepts the card, and
+  with the `hide_meta` and `show_flag` it was given.
+  Source: the task config saved with each answer in a dataset export,
+  2026-11-21.
 - `hf_llm_agent` does not run a model on the cluster: it calls a chat
   model on Hugging Face Inference Providers (by default
   `meta-llama/Llama-3.3-70B-Instruct`), billed to your Hugging Face token,
