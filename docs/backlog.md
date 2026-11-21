@@ -3,18 +3,30 @@
 In order. Each item says when it is done.
 
 10. **Protection flags in the importer.** mailcellar's offload rules skip
-    mail it protects by default, so a wrong kind on that mail does no
-    harm. Give each record three true-or-false meta keys:
-    - `engaged`: in a thread you sent to, or replied to, worked out as
-      mailcellar's `prepare_engagement` does from its `meta.sqlite`
-      (Gmail's thread ids, `message_id` and `in_reply_to`), which sits
-      beside `msg-db.sqlite` in a mailcellar backup. The importer checks
-      the `schema_version` in its `meta` table and leaves `engaged` out,
-      with a message, when the file is missing or the version unknown, as
-      for an mbox or a folder of `.eml` files. Messages gone from Gmail
-      have no thread id and count as in no thread, as in mailcellar.
-    - `starred` and `user_labelled`, from the labels the importer
-      already reads.
+    the mail their `keep` list protects, so a wrong kind on that mail does
+    no harm. Give each record one true-or-false meta key per protection,
+    named as `keep` names them (mailcellar's `offload/rules.py`):
+    - `mine`: sent, a draft, or from one of your own addresses;
+    - `starred`;
+    - `conversations`: in a thread you wrote in, or a message you replied
+      to;
+    - `labelled`: has a user label;
+    - `correspondents`: from an address you have written to (not in the
+      default `keep`, but a rule can add it).
+
+    They come from a mailcellar backup's `meta.sqlite`, beside
+    `msg-db.sqlite`, worked out as `offload plan` does: Gmail's thread
+    ids, `message_id`, `in_reply_to`, labels and recipients. The importer
+    checks the `schema_version` in its `meta` table, and leaves the keys
+    out, with a message, when the file is missing or the version unknown,
+    as for an mbox or a folder of `.eml` files. Messages gone from Gmail
+    have no thread id and count as in no thread, as in mailcellar. One
+    backup is one account, so replies sent from another account don't
+    count, and the protected share comes out a little low; the write-up
+    says so.
+    Once mailcellar can export the protections itself (its backlog B74),
+    the importer reads that export instead of copying offload's SQL, and
+    replies from every account count.
 
     Only the flags are written: no thread id, Message-ID or address. Tests
     on synthetic backups.
@@ -32,8 +44,8 @@ In order. Each item says when it is done.
     - agreement and the language gap as before.
 
     `score.py` reports both mistakes on all mail and on what mailcellar's
-    default protections leave (not sent, engaged, starred or
-    user-labelled), and judges the criteria on the second. The write-up
+    default `keep` leaves (`mine`, `starred`, `conversations` and
+    `labelled`), and judges the criteria on the second. The write-up
     says the limits were set after the scores were seen.
     Done when: [design.md](design.md) states the criteria, `score.py`
     judges them with tests, and the pilot and the second sample are
