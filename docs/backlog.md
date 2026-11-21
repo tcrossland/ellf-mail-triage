@@ -9,6 +9,9 @@ In order. Each item says when it is done.
    `AUTOMATED` and `BULK` have enough, and score again against the bar.
    Done when: both results are in [results.md](results.md), and the bar
    is passed or the reason it can't be is written down.
+   Header lines done 2026-11-21: the body alone agrees with the person on
+   75 of 100 against 79, not a clear difference, so the header lines
+   stay. The person's labels are still to do.
 10. **Export and publish.** Export with `/ellf-template`, swap in synthetic
     sample mail, and fill the fields ellf-templates' AGENTS.md lists for
     `templates.json`. The README says how to use your own categories (the

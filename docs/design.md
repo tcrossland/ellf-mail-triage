@@ -129,7 +129,8 @@ supported but not tested.
   Forums to `BULK`.
 - **The text the model sees** is the sender's name and domain, the
   subject, whether there's a `List-Unsubscribe` header, and the start of
-  the visible body. Whether the header lines help is measured too.
+  the visible body. Without the header lines the model agreed with the
+  person on 75 of 100 against 79, not a clear difference, so they stay.
 - **Costs are measured on one machine**: time per 1,000 messages for the
   small model and the LLM, training time, the LLM's labelling time and
   the person's hours. Energy isn't measured; time stands in for it.

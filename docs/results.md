@@ -201,6 +201,37 @@ part in training.
 costly mistakes against a limit of 2%, and agrees 82.8% weighted by
 period against 85%.
 
+### Without the header lines
+
+The same `xx` training, on the same splits and the same LLM labels, but
+the text is the body alone: no sender, subject or `List-Unsubscribe`
+line. The labels were carried over by message, not asked for again.
+Twelve messages in the training pool and one in the eval set have an
+empty body and drop out, so it trains on 986 texts and is scored on 299.
+
+| | With header lines | Body alone |
+|---|---|---|
+| Agreement with the person | 79/100 | 75/100 (66% to 82%) |
+| Weighted by period | 82.8% | 80.0% |
+| Costly, against the person | 4/86 | 5/86 (3% to 13%) |
+| The archive's main language | 41/49 | 42/49 |
+| English | 34/45 | 30/45 |
+| Agreement with the LLM, eval set | 244/300 | 242/299 (76% to 85%) |
+| Weighted by period | 84.0% | 82.0% |
+| Costly against the LLM, eval set | 7/231 | 6/231 (1% to 6%) |
+| Best macro F against the LLM, eval set | 0.77 | 0.74 |
+
+- **The header lines help a little, and not clearly.** The body alone
+  is behind on most measures. On the same messages the two differ in 9
+  answers on the pilot: right only with the header lines on 6, only
+  without on 2 (exact test, p = 0.29). On the eval set they differ in 40:
+  16 against 14 (p = 0.86).
+- **What they add is in English.** The gap on the pilot is all in
+  English (34 against 30 of 45); in the archive's main language the body
+  alone is level or one ahead.
+- **The header lines stay in.** They cost nothing and lean the right
+  way. Without them the model fails the bar too.
+
 ### Gmail's categories
 
 Scored through the default scheme's mapping, on the messages that have a

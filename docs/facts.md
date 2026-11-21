@@ -165,6 +165,13 @@ Anything not checked is **unverified**.
   It sends no `reasoning_effort` and waits 60 s for a reply; this
   template's copy sends `"none"` by default and waits 120 s.
   Source: its README and `llm_to_dataset.py` in explosion/ellf-templates.
+- With `--llm-label-key`, this template's `llm_to_dataset` makes no LLM
+  call, so labels can be moved onto a new version of the same messages:
+  put each one in the new input's meta and run the action. A record whose
+  text is empty is dropped when the input loads, and texts that are the
+  same count once.
+  Source: tried 2026-11-21 with `mail_recipes` 0.4.0: 299 of 300 and 986
+  of 998 saved, matching the empty and repeated bodies counted locally.
 - `hf_llm_agent` does not run a model on the cluster: it calls a chat
   model on Hugging Face Inference Providers (by default
   `meta-llama/Llama-3.3-70B-Instruct`), billed to your Hugging Face token,
