@@ -14,7 +14,8 @@ explosion/ellf-templates uses: `README.md`, `plans/`, `scripts/`, `assets/`,
 when the template is copied elsewhere: `CLAUDE.md`, `CHANGELOG.md`,
 `docs/`, `tests/`, `pyproject.toml`, `uv.lock`, `.python-version`.
 
-`docs/local/` holds personal notes. It is ignored by git; keep it that way.
+Personal notes are ignored by git; keep them that way, and don't refer to
+them in tracked files.
 
 ## Commands
 
